@@ -1,0 +1,97 @@
+@baseUrl = http://localhost:5000
+@token = replace-with-access-token
+@websiteId = 00000000-0000-0000-0000-000000000001
+@pageId = 00000000-0000-0000-0000-000000000002
+@formId = 00000000-0000-0000-0000-000000000003
+@mediaId = 00000000-0000-0000-0000-000000000004
+@leadId = 00000000-0000-0000-0000-000000000005
+
+### List tenant media files
+GET {{baseUrl}}/api/sites/media?websiteId={{websiteId}}&page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### Upload an image (replace the local sample path)
+POST {{baseUrl}}/api/sites/media
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=BuildyMediaBoundary
+
+--BuildyMediaBoundary
+Content-Disposition: form-data; name="websiteId"
+
+{{websiteId}}
+--BuildyMediaBoundary
+Content-Disposition: form-data; name="alt"
+
+Imagen principal del negocio
+--BuildyMediaBoundary
+Content-Disposition: form-data; name="file"; filename="sample.png"
+Content-Type: image/png
+
+< C:\temp\sample.png
+--BuildyMediaBoundary--
+
+### Read tenant media content
+GET {{baseUrl}}/api/sites/media/{{mediaId}}/content
+Authorization: Bearer {{token}}
+
+### Read public website media
+GET {{baseUrl}}/api/sites/public/media/{{mediaId}}
+
+### Delete tenant media
+DELETE {{baseUrl}}/api/sites/media/{{mediaId}}
+Authorization: Bearer {{token}}
+
+### List website form sections
+GET {{baseUrl}}/api/sites/forms?websiteId={{websiteId}}
+Authorization: Bearer {{token}}
+
+### List captured leads
+GET {{baseUrl}}/api/sites/leads?websiteId={{websiteId}}&page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### Get one tenant lead
+GET {{baseUrl}}/api/sites/leads/{{leadId}}
+Authorization: Bearer {{token}}
+
+### Capture a lead through the JSON API
+POST {{baseUrl}}/api/sites/public/leads
+Content-Type: application/json
+
+{
+  "websiteId": "{{websiteId}}",
+  "pageId": "{{pageId}}",
+  "formId": "{{formId}}",
+  "data": {
+    "name": "Ana Pérez",
+    "email": "ana@example.com",
+    "message": "Quisiera más información"
+  },
+  "source": "form"
+}
+
+### Capture a lead with a browser-style form post
+POST {{baseUrl}}/api/sites/public/leads
+Content-Type: application/x-www-form-urlencoded
+
+websiteId={{websiteId}}&pageId={{pageId}}&formId={{formId}}&name=Ana%20P%C3%A9rez&email=ana%40example.com
+
+### Get WhatsApp configuration
+GET {{baseUrl}}/api/sites/websites/{{websiteId}}/whatsapp
+Authorization: Bearer {{token}}
+
+### Update WhatsApp configuration
+PUT {{baseUrl}}/api/sites/websites/{{websiteId}}/whatsapp
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "phoneNumber": "+51999888777",
+  "defaultMessage": "Hola, quiero más información",
+  "buttonText": "Escríbenos por WhatsApp",
+  "position": "bottom-right",
+  "showOnMobile": true,
+  "showOnDesktop": true,
+  "prefillMessage": true,
+  "trackClicks": false,
+  "isActive": true
+}

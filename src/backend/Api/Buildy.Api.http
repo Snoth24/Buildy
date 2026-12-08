@@ -1,0 +1,77 @@
+@Buildy.Api_HostAddress = http://localhost:5080
+@accessToken = replace-after-login
+@userId = 00000000-0000-0000-0000-000000000000
+
+### Register and create the first tenant
+POST {{Buildy.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "tenantName": "Acme Studio",
+  "displayName": "Acme Owner",
+  "email": "owner@example.test",
+  "password": "ChangeThis!12345"
+}
+
+### Login (stores refresh token as an HttpOnly cookie)
+POST {{Buildy.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "owner@example.test",
+  "password": "ChangeThis!12345"
+}
+
+### Refresh (the REST client should reuse the buildy.refresh cookie)
+POST {{Buildy.Api_HostAddress}}/api/auth/refresh
+
+### Request password reset (always returns 202)
+POST {{Buildy.Api_HostAddress}}/api/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "owner@example.test"
+}
+
+### Reset password with token from email
+POST {{Buildy.Api_HostAddress}}/api/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "owner@example.test",
+  "token": "replace-with-email-token",
+  "newPassword": "NewChangeThis!12345"
+}
+
+### Get current profile
+GET {{Buildy.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{accessToken}}
+
+### Update current profile
+PUT {{Buildy.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "displayName": "Acme Owner Updated"
+}
+
+### List roles in current tenant
+GET {{Buildy.Api_HostAddress}}/api/users/roles
+Authorization: Bearer {{accessToken}}
+
+### Get member profile
+GET {{Buildy.Api_HostAddress}}/api/users/{{userId}}
+Authorization: Bearer {{accessToken}}
+
+### Change member role
+PUT {{Buildy.Api_HostAddress}}/api/users/{{userId}}/role
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "role": "Editor"
+}
+
+### Logout and revoke refresh token
+POST {{Buildy.Api_HostAddress}}/api/auth/logout

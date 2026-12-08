@@ -1,0 +1,174 @@
+Based on my analysis of the project structure, I can see this is a modular monorepo with:
+
+Backend: .NET/C# with modular architecture (9 modules: AI, Analytics, Automation, Billing, Commerce, CRM, ERP, Identity, Sites)
+Frontend: Angular (buildy-portal)
+Infrastructure: Terraform
+Tests: xUnit
+Existing docs: ADRs, API docs, architecture, coordination, infra, security, sites
+📋 Listado de Archivos de Documentación Recomendados
+1. Documentación Raíz (Root Level)
+Archivo	Definición
+README.md	Documento principal de entrada. Resumen del proyecto, arquitectura general, enlaces a docs clave, quickstart, badges (build, version, license). Debe reemplazar el actual placeholder.
+CONTRIBUTING.md	Guía de contribución: workflow de PRs, convenciones de commits (Conventional Commits), code style, proceso de revisión, cómo reportar bugs/features.
+CODE_OF_CONDUCT.md	Normas de comportamiento para la comunidad (basado en Contributor Covenant).
+LICENSE	Licencia del proyecto (MIT, Apache 2.0, etc.).
+CHANGELOG.md	Historial de cambios por versión (Keep a Changelog format). Generado automáticamente con git-cliff o similar.
+VERSIONING.md	Estrategia de versionado (SemVer), políticas de release, soporte LTS.
+SECURITY.md	Política de seguridad: cómo reportar vulnerabilidades, versiones soportadas, proceso de disclosure.
+2. Arquitectura y Diseño (docs/architecture/)
+Archivo	Definición
+overview.md	Visión general de la arquitectura: diagrama C4 (Contexto, Contenedores, Componentes, Código), principios arquitectónicos (DDD, Modular Monolith, Clean Architecture), decisiones clave.
+module-structure.md	Estructura de módulos: límites, responsabilidades, comunicación (sync vs async), shared kernel, dependency rules.
+data-architecture.md	Modelo de datos: bases de datos por módulo, patrones (Event Sourcing, CQRS), migraciones, multi-tenancy.
+communication-patterns.md	Comunicación entre módulos: MediatR, Domain Events, Integration Events, gRPC/REST, message broker (RabbitMQ/Kafka).
+frontend-architecture.md	Arquitectura Angular: stand-alone components, signals, state management (NgRx/signals), micro-frontends si aplica.
+deployment-architecture.md	Topología de despliegue: Azure resources, networking, AKS/App Service, ingress, service mesh.
+decision-log/	ADRs (Architecture Decision Records) - ya existe adr/0001-terraform-as-primary-iac.md. Mantener numeración secuencial.
+3. Documentación por Módulo (docs/modules/<module-name>/)
+Para cada uno de los 9 módulos (AI, Analytics, Automation, Billing, Commerce, CRM, ERP, Identity, Sites):
+
+Archivo	Definición
+README.md	Resumen del módulo: propósito, dominio, bounded context, owner team.
+domain-model.md	Modelo de dominio: entidades, value objects, aggregates, domain events, invariants. Diagrama de clases UML.
+api-contract.md	Contrato de API: endpoints REST/gRPC, DTOs, códigos de error, versionado. OpenAPI/Swagger link.
+events.md	Eventos de dominio e integración publicados/consumidos: schema (JSON/Protobuf), versionado, routing key.
+database-schema.md	Esquema de BD: tablas, índices, FKs, particionamiento, migraciones (EF Core), seeding.
+business-rules.md	Reglas de negocio complejas, invariantes, políticas, workflows (state machines).
+integration-guide.md	Cómo integrar con este módulo: NuGet packages, client SDKs, webhooks, authentication.
+testing-strategy.md	Estrategia de tests: unit, integration, contract, e2e. Testcontainers, mocks, fixtures.
+4. API Documentation (docs/api/)
+Archivo	Definición
+overview.md	Visión general de APIs: estilo (REST/GraphQL/gRPC), versionado, autenticación, rate limiting, pagination.
+authentication.md	Flujos de auth: OAuth2/OIDC, JWT, API keys, scopes/claims, token refresh, MFA.
+error-handling.md	Formato de errores estándar (RFC 7807 Problem Details), códigos HTTP, códigos de negocio, correlation IDs.
+openapi/	Archivos OpenAPI 3.1 por módulo/versión (generados desde código).
+postman/	Colecciones Postman/Insomnia para testing manual.
+sdks/	Documentación de SDKs generados (TypeScript, C#, Python).
+5. Guías de Desarrollo (docs/guides/)
+Archivo	Definición
+local-setup.md	Ya existe - configuración completa local (Docker Compose, .NET SDK, Node, Azure CLI, Terraform).
+coding-standards.md	Estándares: naming, formatting (EditorConfig, .editorconfig), linting (ESLint, dotnet format), análisis estático (SonarQube).
+git-workflow.md	Branching strategy (GitHub Flow / Trunk-based), PR templates, commit messages, merge strategies.
+testing-guide.md	Pirámide de tests, naming conventions, test data builders, Testcontainers, contract testing (Pact).
+debugging.md	Debugging local: launch settings, remote debugging, logging, distributed tracing (OpenTelemetry).
+database-migrations.md	EF Core migrations: crear, aplicar, revertir, seeding, multi-tenant migrations.
+feature-flags.md	Uso de feature flags (LaunchDarkly/Unleash/builtin), naming, lifecycle, testing.
+observability.md	Ya existe - logging, metrics, tracing, alerting, dashboards (Grafana), correlation IDs.
+6. Operaciones e Infraestructura (docs/operations/)
+Archivo	Definición
+environments.md	Ambientes: dev, staging, prod; diferencias, feature flags por ambiente, datos de prueba.
+deployment-guide.md	Pipeline CI/CD: stages, gates, approvals, rollback, blue-green/canary, Terraform apply.
+infrastructure.md	Ya existe en infra/ - Terraform modules, Azure resources, naming conventions, tagging.
+secrets-management.md	Azure Key Vault, GitHub Secrets, rotation, access policies, local development (dev certificates).
+monitoring-alerting.md	Alertas críticas, SLIs/SLOs, runbooks, on-call, escalation policies.
+backup-disaster-recovery.md	Backup strategy, RPO/RTO, restore procedures, chaos engineering.
+capacity-planning.md	Scaling rules, autoscaling, performance baselines, load testing results.
+7. Seguridad (docs/security/)
+Archivo	Definición
+threat-model.md	Diagrama STRIDE, mitigaciones, trust boundaries, data flow diagrams.
+authentication-authorization.md	Ya existe roles.md - ampliar con: identity providers, RBAC/ABAC, claims, policies.
+data-protection.md	Encryption at rest/in transit, PII handling, GDPR/LOPD, data retention, key management.
+secure-coding.md	OWASP Top 10 mitigations, input validation, output encoding, dependency scanning (Dependabot/Snyk).
+incident-response.md	Playbook de incidentes de seguridad, forensics, communication, post-mortem.
+8. Frontend Específico (docs/frontend/)
+Archivo	Definición
+component-library.md	Design system: componentes base, tokens (colores, spacing, typography), Storybook link.
+state-management.md	Patrones de estado: signals, services, local vs global, persistence (localStorage/IndexedDB).
+routing-navigation.md	Router config, lazy loading, guards, resolvers, deep linking, query params handling.
+internationalization.md	i18n: translation files, RTL support, locale detection, pluralization.
+performance.md	Core Web Vitals, bundle analysis, lazy loading, image optimization, caching strategies.
+accessibility.md	WCAG 2.1 AA compliance, testing tools, semantic HTML, ARIA patterns.
+9. Calidad y Testing (docs/quality/)
+Archivo	Definición
+definition-of-done.md	Checklist obligatorio para considerar una task completada (code review, tests, docs, security scan).
+code-review-checklist.md	Lista de verificación para reviewers: arquitectura, seguridad, performance, tests, docs.
+static-analysis.md	Configuración: SonarQube rules, Roslyn analyzers, ESLint rules, stylecop, dotnet format.
+dependency-management.md	Renovate/Dependabot config, policy de actualizaciones, license scanning, SBOM generation.
+performance-budgets.md	Métricas objetivo: bundle size, API latency, DB query time, memory, CI pipeline duration.
+10. Onboarding (docs/onboarding/)
+Archivo	Definición
+new-developer.md	Checklist día 1: accounts, tools, repo clone, local setup, first PR, mentorship.
+architecture-walkthrough.md	Guía narrada (o video link) del código base: entry points, request flow, module boundaries.
+domain-glossary.md	Diccionario de términos de negocio: Ubiquitous Language, acrónimos, traducciones.
+useful-links.md	Enlaces clave: Azure DevOps, Grafana, Key Vault, SonarQube, Confluence, Slack channels.
+📁 Estructura de Carpetas Propuesta
+
+docs/
+├── adr/                          # ✅ Existe
+├── api/                          # ✅ Existe (parcial)
+├── architecture/                 # ✅ Existe (parcial)
+│   ├── decision-log/             # ADRs numerados
+│   ├── overview.md
+│   ├── module-structure.md
+│   ├── data-architecture.md
+│   ├── communication-patterns.md
+│   ├── frontend-architecture.md
+│   └── deployment-architecture.md
+├── modules/                      # 🆕 NUEVO - uno por módulo
+│   ├── ai/
+│   ├── analytics/
+│   ├── automation/
+│   ├── billing/
+│   ├── commerce/
+│   ├── crm/
+│   ├── erp/
+│   ├── identity/
+│   └── sites/
+├── guides/                       # 🆕 NUEVO
+│   ├── local-setup.md            # ✅ Existe
+│   ├── coding-standards.md
+│   ├── git-workflow.md
+│   ├── testing-guide.md
+│   ├── debugging.md
+│   ├── database-migrations.md
+│   ├── feature-flags.md
+│   └── observability.md          # ✅ Existe
+├── operations/                   # 🆕 NUEVO
+│   ├── environments.md
+│   ├── deployment-guide.md
+│   ├── infrastructure.md
+│   ├── secrets-management.md
+│   ├── monitoring-alerting.md
+│   ├── backup-disaster-recovery.md
+│   └── capacity-planning.md
+├── security/                     # ✅ Existe (parcial)
+│   ├── threat-model.md
+│   ├── authentication-authorization.md
+│   ├── data-protection.md
+│   ├── secure-coding.md
+│   └── incident-response.md
+├── frontend/                     # 🆕 NUEVO
+│   ├── component-library.md
+│   ├── state-management.md
+│   ├── routing-navigation.md
+│   ├── internationalization.md
+│   ├── performance.md
+│   └── accessibility.md
+├── quality/                      # 🆕 NUEVO
+│   ├── definition-of-done.md
+│   ├── code-review-checklist.md
+│   ├── static-analysis.md
+│   ├── dependency-management.md
+│   └── performance-budgets.md
+├── onboarding/                   # 🆕 NUEVO
+│   ├── new-developer.md
+│   ├── architecture-walkthrough.md
+│   ├── domain-glossary.md
+│   └── useful-links.md
+├── coordination/                 # ✅ Existe
+├── infra/                        # ✅ Existe
+├── sites/                        # ✅ Existe
+├── ai.md                         # ✅ Existe
+├── building-blocks.md            # ✅ Existe
+├── caching.md                    # ✅ Existe
+├── local-setup.md                # ✅ Existe (duplicado en guides/)
+├── mvp-scope.md                  # ✅ Existe
+├── observability.md              # ✅ Existe (duplicado en guides/)
+├── persistence.md                # ✅ Existe
+└── README.md                     # 🆕 Índice maestro de docs
+🎯 Priorización Recomendada
+Prioridad	Archivos	Justificación
+P0 - Crítico	README.md, CONTRIBUTING.md, docs/architecture/overview.md, docs/modules/*/README.md	Entry points para cualquier developer
+P1 - Alto	docs/guides/local-setup.md (ya existe), docs/api/overview.md, docs/operations/deployment-guide.md, docs/security/threat-model.md	Productividad diaria y seguridad
+P2 - Medio	Module docs completos, frontend guides, quality docs	Escalabilidad del equipo
+P3 - Deseable	Onboarding, glossary, performance budgets	Experiencia developer a largo plazo

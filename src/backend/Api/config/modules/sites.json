@@ -1,0 +1,15 @@
+{
+  "Sites": {
+    "BaseDomain": "buildy.local",
+    "BlobContainerName": "blobs",
+    "MaxMediaFileSizeBytes": 5242880,
+    "AllowedMediaMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif"
+    ],
+    "PublicCacheSeconds": 300,
+    "PublicRequestsPerMinute": 120
+  }
+}

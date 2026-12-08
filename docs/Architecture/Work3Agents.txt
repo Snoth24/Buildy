@@ -1,0 +1,745 @@
+Tareas de implementación, en orden
+1. Cerrar alcance y criterios de aceptación
+Definir el flujo que debe completarse en menos de cinco minutos: registro, selección de plan/plantilla, edición básica y publicación.
+Priorizar explícitamente el alcance de primera entrega y registrar qué queda para iteraciones posteriores.
+Aceptación: una prueba de usuario permite medir el tiempo desde registro hasta publicación; funcionalidades y límites del MVP están acordados.
+2. Preparar infraestructura local y configuración
+Completar Aspire para iniciar API, frontend, SQL Server y Redis en desarrollo.
+Separar configuración por ambiente y evitar secretos en el repositorio.
+Aceptación: el equipo puede arrancar el entorno local con instrucciones repetibles y comprobar salud de servicios.
+3. Implementar persistencia SQL Server por módulo
+Añadir EF Core para comandos, transacciones y migraciones; guardar migraciones dentro de Infrastructure/Persistence del módulo propietario.
+Añadir Dapper para consultas de lectura, listados y dashboards. Usar stored procedures solo si hay una necesidad medida.
+Separar los datos por TenantId y aplicar aislamiento también en consultas y restricciones.
+Aceptación: migraciones reproducibles y pruebas que demuestran que un tenant no accede a datos de otro.
+4. Crear BuildingBlocks necesarios para Fase 1
+Implementar de forma incremental los componentes compartidos usados por los módulos: tenant context, seguridad, auditoría, caché, contratos de dominio y observabilidad.
+No crear abstracciones sin un consumidor real; mantener las dependencias dirigidas hacia Domain/Application.
+Aceptación: Identity, Billing y Sites reutilizan componentes comunes sin depender entre sí.
+5. Implementar Tenant Management e Identity
+Modelar tenant, usuario y membresía; soportar registro, login, recuperación de contraseña y perfil.
+Incorporar ASP.NET Identity, JWT, refresh tokens, claims y RBAC con roles iniciales Owner, Admin, Editor y Viewer.
+Aceptación: usuarios pueden pertenecer a un tenant y solo operar recursos autorizados de este.
+6. Implementar Billing y suscripciones
+Modelar planes Free, Pro y Business, límites, suscripciones, renovaciones y estados de facturación.
+Aplicar cuotas en backend y definir una interfaz de proveedor de pago para integrar proveedores sin acoplar Billing a uno específico.
+Aceptación: el plan controla las capacidades disponibles; cambios de suscripción quedan auditados. No implementar todas las integraciones de pago futuras como requisito inicial.
+7. Implementar el dominio y API de Sites
+Crear Website, Template, Page, Section, Component, Lead y MediaFile, con sus reglas y tenant ownership.
+Implementar casos de uso verticales para crear, listar, editar, duplicar y eliminar sitios; soportar borradores y publicación.
+Exponer endpoints desde Buildy.Api, agrupados por área funcional; no crear APIs por módulo.
+Aceptación: un tenant puede administrar múltiples sitios y el API valida permisos, ownership y límites de plan.
+8. Crear plantillas y experiencia inicial del portal
+Crear plantillas profesionales para los primeros tipos de negocio.
+Implementar el dashboard y el flujo de creación guiada en Angular, usando Angular Signals y PrimeNG según la arquitectura.
+Aceptación: un usuario puede seleccionar una plantilla e iniciar un sitio con contenido editable.
+9. Implementar el constructor visual
+Permitir agregar, ordenar y configurar secciones con drag & drop; editar textos, imágenes, botones, colores y enlaces.
+Añadir vista previa responsive, guardado automático y recuperación de cambios.
+Aceptación: el sitio puede personalizarse sin código y la vista previa representa el contenido guardado.
+10. Implementar medios, formularios y WhatsApp
+Guardar archivos en Azure Blob Storage, con validación de formato, tamaño, permisos y relación con tenant/sitio.
+Crear formularios configurables y registrar cada envío como lead.
+Permitir configurar el enlace/botón de WhatsApp del negocio.
+Aceptación: recursos aislados por tenant; un formulario produce un lead trazable al sitio y WhatsApp funciona en la página publicada.
+11. Implementar publicación y dominios
+Publicar primero en subdominio gratuito, con validación de disponibilidad, actualización y despublicación.
+Añadir conexión de dominios propios, verificación DNS y HTTPS como parte de la Fase 1, con prioridad posterior al subdominio.
+Aceptación: los sitios publicados son accesibles desde fuera del portal y no pueden resolverse bajo el tenant equivocado.
+12. Añadir SEO
+Configurar títulos, descripciones, URL, textos alternativos e indexación; generar metadatos y archivos SEO al publicar.
+Aceptación: cada página publicada tiene metadatos válidos y editables, con advertencias de errores comunes.
+13. Integrar Laby AI como servicio base
+Definir una interfaz de proveedor de IA, límites de consumo y registro de uso.
+Generar estructura de páginas, contenido comercial, SEO básico, sugerencias de colores y diseño.
+Mostrar propuestas para revisión del usuario antes de guardarlas o publicarlas.
+Aceptación: un negocio nuevo puede obtener un borrador útil con IA y conservar control de los cambios.
+14. Implementar HybridCache y Redis
+Usar HybridCache con memoria como L1 y Redis como L2; no acceder directamente a Redis desde la aplicación salvo excepción justificada.
+Cachear elementos de lectura adecuados, como plantillas, configuración, SEO y permisos, con invalidación definida.
+Aceptación: caché consistente entre instancias y sin servir datos de un tenant a otro.
+15. Completar seguridad, auditoría y observabilidad
+Configurar HTTPS, rate limiting, protección contra fuerza bruta, validaciones y protección XSS/CSRF según el flujo.
+Auditar login, creación/publicación de sitios, cambios de plan y configuración.
+Completar OpenTelemetry, structured logging, health checks y conexión a Application Insights/Azure Monitor.
+Aceptación: operaciones críticas se trazan, se puede diagnosticar un flujo y no se registran secretos ni datos sensibles innecesarios.
+16. Añadir eventos de dominio y Outbox donde hagan falta
+Usar eventos dentro del monolito para cambios importantes y Outbox para entregar efectos externos confiablemente.
+No desplegar RabbitMQ/Azure Service Bus hasta que exista una necesidad real de procesamiento distribuido.
+Aceptación: fallos al enviar notificaciones u otros efectos externos no pierden la transacción principal ni duplican operaciones.
+17. Pruebas y preparación de producción
+Añadir pruebas de dominio, API y frontend para aislamiento multi-tenant, permisos, suscripciones, guardado, publicación y formularios.
+Preparar Azure Container Apps, Azure SQL, Azure Redis, Blob Storage, Key Vault, Front Door y Application Insights mediante IaC y pipeline.
+Aceptación: CI compila y ejecuta pruebas; un ambiente de prueba se despliega de forma reproducible.
+Fuera del alcance funcional de Fase 1
+Commerce, CRM, Automation y ERP permanecen como módulos preparados, sin funcionalidades activas. Analytics no debe conectarse al API como módulo activo en esta fase; las métricas iniciales se cubren con observabilidad. No iniciar microservicios ni integrar todos los proveedores de pagos antes de validar el flujo principal.
+
+
+================================================================================
+DIVISIÓN DE TAREAS PARA 2 AGENTES DE IA EN PARALELO
+================================================================================
+
+Contexto: fase1.txt (arquitectura de la Fase 1) y buildy.txt (estructura de la
+solución y principios). Las rutas siguen la estructura de buildy.txt:
+  src/backend/{Api, AppHost, ServiceDefaults, BuildingBlocks, Modules/*}
+  src/frontend, tests, docs, infra
+
+Por qué no se divide por rangos (1-7 / 8-16): las tareas 8 a 16 mezclan archivos
+de ambos lados (Program.cs, BuildingBlocks, Sites, frontend). Dividir por rangos
+obligaría a esperar o a editar los mismos archivos. Por eso el reparto es por
+PROPIEDAD DE ARCHIVOS: A = plataforma + Identity + Billing + IA backend;
+B = Sites + todo el frontend.
+
+--------------------------------------------------------------------------------
+1. REPARTO DE TAREAS
+--------------------------------------------------------------------------------
+AGENTE A (plataforma, Identity, Billing, IA backend, transversales)
+  Tarea 1   Cerrar alcance y criterios de aceptación
+  Tarea 2   Infraestructura local (Aspire) y configuración
+  Tarea 3   Persistencia SQL Server: base compartida + Identity y Billing
+  Tarea 4   BuildingBlocks
+  Tarea 5   Tenant Management e Identity
+  Tarea 6   Billing y suscripciones
+  Tarea 13  Laby AI backend (proveedor, límites, registro de uso, endpoint)
+  Tarea 14  HybridCache y Redis (mecanismo + caché de planes/roles/permisos)
+  Tarea 15  Seguridad, auditoría y observabilidad (pipeline del API)
+  Tarea 16  Eventos de dominio y Outbox (mecanismo)
+  Tarea 17  (parte A) CI/CD, IaC y pruebas de BuildingBlocks, Identity, Billing, IA
+
+AGENTE B (Sites + frontend)
+  Tarea 7   Dominio y API de Sites (incluye la persistencia de Sites, parte de tarea 3)
+  Tarea 8   Plantillas y experiencia inicial del portal (incluye pantallas de
+            registro/login/recuperación/perfil y selección de plan, que consumen la API de A)
+  Tarea 9   Constructor visual
+  Tarea 10  Medios, formularios y WhatsApp
+  Tarea 11  Publicación y dominios
+  Tarea 12  SEO
+  Tarea 13  (parte B) Pantalla de revisión de propuestas de Laby AI y caso de uso
+            en Sites para aplicarlas
+  Tareas 14/15/16 (parte B) Usar caché, auditoría y eventos dentro de Sites;
+            XSS/validaciones en Sites y frontend
+  Tarea 17  (parte B) Pruebas de Sites, API de Sites y frontend (unitarias y e2e
+            del flujo de 5 minutos)
+
+--------------------------------------------------------------------------------
+2. PROPIEDAD DE ARCHIVOS (nadie edita archivos del otro agente)
+--------------------------------------------------------------------------------
+AGENTE A es dueño de:
+  - src/backend/AppHost/**, src/backend/ServiceDefaults/**, src/backend/BuildingBlocks/**
+  - src/backend/Api/** EXCEPTO Api/Endpoints/Sites/** y Api/config/modules/sites.json
+    (incluye Program.cs, appsettings*.json, Endpoints/Identity, Endpoints/Billing, Endpoints/Ai)
+  - src/backend/Modules/Identity/**, Billing/**, AI/** y los módulos vacíos
+    (Commerce, CRM, Analytics, Automation, ERP)
+  - Archivos raíz de la solución: *.sln, Directory.Build.props, Directory.Packages.props,
+    global.json, .editorconfig, .gitignore, azure-pipelines*.yml
+  - docs/** EXCEPTO docs/sites/**
+  - infra/** (o el repositorio itlab-buildy-infra)
+  - tests/** EXCEPTO lo listado como de B (incluye tests/Buildy.TestingSupport/**)
+
+AGENTE B es dueño de:
+  - src/backend/Modules/Sites/**
+  - src/backend/Api/Endpoints/Sites/**
+  - src/backend/Api/config/modules/sites.json
+  - src/frontend/** (completo: scaffold, package.json, angular.json, rutas, auth, billing UI, dashboard, builder, e2e)
+  - docs/sites/**
+  - tests/Modules/Sites.*/**, tests/Api.Tests/Sites/**
+
+Regla de oro: si necesitas cambiar un archivo que no es tuyo, NO lo edites.
+Deja una solicitud escrita en TU propia carpeta:
+  - B escribe en docs/sites/requests-to-agent-a.md
+  - A escribe en docs/coordination/requests-to-agent-b.md
+y continúa con otra tarea o con un stub propio.
+
+--------------------------------------------------------------------------------
+3. CONTRATOS ACORDADOS (A los implementa en BuildingBlocks; B los consume)
+--------------------------------------------------------------------------------
+Los nombres y firmas son fijos. A puede añadir miembros, nunca renombrar ni
+eliminar sin avisar en requests-to-agent-b.md.
+
+3.1 Dominio y CQRS (BuildingBlocks/SharedKernel, Domain, Application)
+  - Entity<TId>, AggregateRoot<TId> (AddDomainEvent, DomainEvents, ClearDomainEvents),
+    ITenantOwned { Guid TenantId }, IDomainEvent, Result / Result<T> / Error.
+  - ICommand<T>, IQuery<T>, ICommandHandler<,>, IQueryHandler<,> con decorators de
+    validación, logging y transacción. Sin dependencias de pago (no MediatR).
+
+3.2 Multi-tenant y usuario (BuildingBlocks/MultiTenancy, Security)
+  - ITenantContext { Guid TenantId; bool IsResolved }  (sale del claim "tenant_id" del JWT)
+  - ITenantContextSetter { void Set(Guid tenantId) }   (solo para flujos públicos,
+    p. ej. resolver el tenant por host en sitios publicados)
+  - ICurrentUser { Guid UserId; IReadOnlyCollection<string> Roles; bool HasPermission(string permission) }
+  - Permissions (constantes): sites.read, sites.write, sites.publish, sites.delete,
+    leads.read, media.manage, domains.manage, ai.use, billing.manage, users.manage
+  - Extensión de endpoints: .RequirePermission(Permissions.X)
+  - Roles -> permisos por defecto: Owner = todos; Admin = todos menos billing.manage;
+    Editor = sites.read/write/publish, leads.read, media.manage, ai.use;
+    Viewer = sites.read, leads.read. A lo documenta en docs/security/roles.md.
+
+3.3 Billing (BuildingBlocks/Application/Contracts; implementación en Modules/Billing)
+  - enum PlanLimit { Websites, PagesPerWebsite, StorageMb, CustomDomains,
+    AiGenerationsPerMonth, LeadsPerMonth }
+  - record PlanCheckResult(bool Allowed, PlanLimit Limit, int Current, int Max, string? Reason)
+  - IPlanLimitService:
+      Task<PlanCheckResult> CheckAsync(PlanLimit limit, int requested = 1, CancellationToken ct = default)
+      Task RegisterUsageAsync(PlanLimit limit, int amount, CancellationToken ct = default)
+    (el tenant sale de ITenantContext)
+
+3.4 Auditoría (BuildingBlocks/Security)
+  - IAuditLogger.LogAsync(AuditEntry entry, CancellationToken ct)
+  - AuditEntry(string Action, string ResourceType, string? ResourceId, IReadOnlyDictionary<string,string>? Metadata)
+    Nunca incluir secretos ni datos personales innecesarios en Metadata.
+  - AuditActions (constantes): user.registered, user.login, plan.changed,
+    site.created, site.updated, site.duplicated, site.deleted, site.published,
+    site.unpublished, domain.connected, domain.verified, lead.captured,
+    media.uploaded, settings.changed, ai.draft.generated
+
+3.5 Caché (BuildingBlocks/Caching)
+  - ICacheService:
+      Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, ValueTask<T>> factory,
+          CacheOptions? options = null, IEnumerable<string>? tags = null, CancellationToken ct = default)
+      Task RemoveAsync(string key, CancellationToken ct = default)
+      Task RemoveByTagAsync(string tag, CancellationToken ct = default)
+  - CacheOptions { TimeSpan? Expiration; CacheScope Scope = Tenant }  (Tenant | Global)
+    Con Scope = Tenant la clave se prefija con el TenantId automáticamente.
+  - Nadie accede a Redis directamente.
+
+3.6 Eventos y Outbox (BuildingBlocks/EventBus, Messaging)
+  - IDomainEventHandler<T> (los handlers viven en cada módulo; se despachan tras SaveChanges)
+  - IIntegrationEvent, IOutbox.EnqueueAsync<T>(T message, CancellationToken ct) where T : IIntegrationEvent
+  - IIntegrationEventHandler<T>
+  - INotificationSender.SendAsync(NotificationMessage message, CancellationToken ct)
+    (A entrega implementación que registra en log; el proveedor real queda para después)
+
+3.7 Persistencia (BuildingBlocks/Infrastructure)
+  - ModuleDbContext: base que aplica filtro global por TenantId a ITenantOwned y
+    asigna TenantId al insertar.
+  - IDbConnectionFactory para Dapper. Toda consulta Dapper sobre datos de tenant
+    debe filtrar por TenantId.
+  - Un esquema SQL por módulo (identity, billing, sites) y una tabla de historial
+    de migraciones por esquema. Migraciones en Modules/<M>/Infrastructure/Persistence.
+
+3.8 Registro automático de módulos y endpoints (Api, de A)
+  - IModule { string Name; void AddServices(IServiceCollection services, IConfiguration config) }
+    Cada módulo expone una clase pública <Nombre>Module en su Infrastructure; el Api
+    las descubre por reflexión. B crea SitesModule; A crea los demás.
+  - IEndpointGroup { void Map(IEndpointRouteBuilder app) } descubiertas por reflexión
+    en Buildy.Api. Los grupos de B viven en Api/Endpoints/Sites/.
+  - Configuración por módulo: Program.cs carga Api/config/modules/*.json.
+    B usa sites.json (BaseDomain, límites de subida, tipos MIME permitidos, etc.).
+  - A crea en H0 TODOS los .csproj (incluidos los de Sites, los tests y los módulos
+    vacíos), los añade al .sln y a las referencias del Api. B solo añade archivos dentro
+    de proyectos existentes. Paquetes NuGet: A los declara en Directory.Packages.props;
+    si B necesita uno extra usa VersionOverride en su propio .csproj o lo pide.
+
+3.9 Recursos locales (Aspire, de A)
+  - Base de datos "buildydb" (SQL Server), "redis", "blobs" (Azurite para Azure Blob Storage).
+  - A expone esos nombres de conexión; B no modifica AppHost.
+
+3.10 IA (BuildingBlocks/AI; implementación en Modules/AI)
+  - SectionTypes (constantes): hero, about, services, gallery, testimonials,
+    contact, form, cta, whatsapp, text, image, footer. B debe soportar todos.
+  - IAiSiteDraftGenerator.GenerateAsync(AiSiteDraftRequest request, CancellationToken ct)
+      AiSiteDraftRequest(string BusinessDescription, string Language = "es", string? Tone = null)
+      AiSiteDraftProposal(string BusinessName, string BusinessType, IReadOnlyList<AiPageProposal> Pages,
+          AiSeoProposal Seo, AiPaletteProposal Palette, string? DesignNotes)
+      AiPageProposal(string Slug, string Title, IReadOnlyList<AiSectionProposal> Sections, AiSeoProposal? Seo)
+      AiSectionProposal(string Type, string? Title, string? Body, IReadOnlyDictionary<string,string>? Props)
+      AiSeoProposal(string? Title, string? Description, IReadOnlyList<string>? Keywords)
+      AiPaletteProposal(string Primary, string Secondary, string Accent, string Background, string Text)
+  - Endpoints de A: POST /api/ai/site-drafts (devuelve la propuesta SIN guardar; exige
+    ai.use y PlanLimit.AiGenerationsPerMonth), GET /api/ai/usage.
+  - Endpoint de B: POST /api/sites/from-ai-proposal (crea un sitio en borrador desde
+    una propuesta aprobada por el usuario).
+
+3.11 API para el frontend
+  - A: POST /api/auth/register, /login, /refresh, /forgot-password, /reset-password;
+    GET/PUT /api/me; GET /api/billing/plans; GET /api/billing/subscription;
+    POST /api/billing/subscription/change. Errores en formato ProblemDetails.
+  - A documenta el flujo exacto de tokens/cookies/CSRF en docs/api/auth-flow.md
+    antes del hito H1. OpenAPI disponible en /openapi/v1.json.
+  - B documenta los endpoints de Sites en docs/sites/api.md.
+
+--------------------------------------------------------------------------------
+4. HITOS DE SINCRONIZACIÓN
+--------------------------------------------------------------------------------
+H0 (A, primero y lo más rápido posible): esqueleto compilable de la solución con todos
+   los .csproj, contratos de la sección 3 con implementaciones STUB funcionales
+   (tenant fijo de desarrollo, permisos permitidos, límites sin tope, caché en memoria,
+   auditoría a log) registradas con TryAdd para que B no quede bloqueado.
+H1 (A): Identity real (registro, login, JWT/refresh) y docs/api/auth-flow.md.
+H2 (A): Billing real y cuotas aplicadas.
+H3 (A): HybridCache + Redis, auditoría, Outbox y observabilidad reales (reemplazan los stubs).
+H4 (A y B): integración final: ambos mergean, se ejecuta CI, B ejecuta el e2e del flujo
+   registro -> plan/plantilla -> edición -> publicación y se mide el tiempo.
+
+Mientras no llegue H0, B empieza por el frontend (scaffold, plantillas como datos,
+pantallas con API simulada), que no depende de A.
+
+Trabajo con Git: cada agente en su propia rama/worktree (agent-a/..., agent-b/...),
+PRs pequeños hacia develop. Como no comparten archivos, no debería haber conflictos.
+No reformatear ni reordenar archivos ajenos.
+
+================================================================================
+PROMPT AGENTE A  (Tareas 1, 2, 3, 4, 5, 6, 13-backend, 14, 15, 16, 17-parte A)
+================================================================================
+Eres el Agente A del proyecto Buildy (Buildy Sites, Fase 1: SaaS multitenant, Modular
+Monolith con Clean Architecture, DDD, CQRS y Vertical Slice, .NET 10, EF Core para
+comandos, Dapper para consultas, SQL Server, HybridCache + Redis, Aspire). Trabajas en
+paralelo con el Agente B, que implementa el módulo Sites y todo el frontend Angular.
+
+Antes de empezar lee: alcance.txt completo (tareas y secciones 1 a 4 de la división),
+fase1.txt y buildy.txt. Respeta el alcance: Commerce, CRM, Automation y ERP quedan
+vacíos; Analytics no se conecta; no uses microservicios ni RabbitMQ/Service Bus; no
+integres todos los proveedores de pago; no crees abstracciones sin consumidor real.
+
+TU PROPIEDAD DE ARCHIVOS está en la sección 2. NO toques Modules/Sites, Api/Endpoints/Sites,
+Api/config/modules/sites.json, src/frontend ni docs/sites. Si necesitas algo de B, escríbelo
+en docs/coordination/requests-to-agent-b.md.
+
+ORDEN DE TRABAJO
+Paso 0 - Hito H0 (urgente, B depende de esto)
+  - Crea el esqueleto de la solución: src/backend/{Api, AppHost, ServiceDefaults,
+    BuildingBlocks, Modules/*}, cada módulo con Domain, Application, Infrastructure;
+    proyectos de pruebas vacíos (incluidos tests/Modules/Sites.* y tests/Api.Tests);
+    .sln, Directory.Build.props, Directory.Packages.props.
+  - Implementa los contratos de la sección 3 exactamente con esos nombres y firmas, con
+    implementaciones stub funcionales, el descubrimiento de IModule/IEndpointGroup y la
+    carga de Api/config/modules/*.json.
+  - Merge a develop y avisa (docs/coordination/status.md) que H0 está listo.
+
+Tarea 1 - Cerrar alcance y criterios de aceptación
+  - Escribe docs/mvp-scope.md: flujo de menos de 5 minutos (registro, plan/plantilla,
+    edición básica, publicación), alcance de la primera entrega y lo que queda para después.
+  - Define cómo medir el tiempo: diferencia entre las auditorías user.registered y
+    site.published del mismo tenant. Documenta la consulta SQL en docs/mvp-scope.md.
+  - Registra decisiones (ADR) en docs/adr/ (por ejemplo Terraform o Bicep para IaC).
+  Aceptación: una prueba de usuario permite medir el tiempo registro -> publicación;
+  funcionalidades y límites del MVP acordados.
+
+Tarea 2 - Infraestructura local y configuración
+  - Completa AppHost de Aspire: Api, frontend (src/frontend como recurso npm), SQL Server
+    ("buildydb"), Redis ("redis") y Azurite ("blobs").
+  - Configuración por ambiente (appsettings.{Environment}.json), user-secrets en local,
+    sin secretos en el repositorio.
+  - Health checks y README de arranque en docs/local-setup.md.
+  Aceptación: el equipo arranca el entorno local con instrucciones repetibles y comprueba
+  la salud de los servicios.
+
+Tarea 3 - Persistencia (parte A)
+  - ModuleDbContext con filtro global por TenantId, IDbConnectionFactory para Dapper,
+    convención de esquema por módulo y migraciones en Modules/<M>/Infrastructure/Persistence.
+  - Aplícalo a Identity y Billing. Stored procedures solo con necesidad medida.
+  - Crea tests/Buildy.TestingSupport con una base de pruebas de aislamiento multi-tenant
+    reutilizable (B la usará para Sites).
+  Aceptación: migraciones reproducibles y pruebas que demuestran que un tenant no accede
+  a datos de otro.
+
+Tarea 4 - BuildingBlocks
+  - Implementa de forma incremental lo que consumen los módulos: tenant context, seguridad,
+    auditoría, caché, contratos de dominio y observabilidad. Dependencias hacia Domain/Application.
+  Aceptación: Identity, Billing y Sites reutilizan componentes comunes sin depender entre sí.
+
+Tarea 5 - Tenant Management e Identity  (Hito H1)
+  - Modela tenant, usuario y membresía; registro, login, recuperación de contraseña y perfil.
+  - ASP.NET Identity, JWT, refresh tokens, claims y RBAC (Owner, Admin, Editor, Viewer)
+    con el mapa de permisos de la sección 3.2. Endpoints en Api/Endpoints/Identity.
+  - Escribe docs/api/auth-flow.md y docs/security/roles.md.
+  Aceptación: los usuarios pertenecen a un tenant y solo operan recursos autorizados de este.
+
+Tarea 6 - Billing y suscripciones  (Hito H2)
+  - Planes Free, Pro y Business con límites (PlanLimit), suscripciones, renovaciones y
+    estados de facturación. Implementa IPlanLimitService (cuotas en backend).
+  - Interfaz IPaymentProvider desacoplada; una implementación simple/manual. No integres
+    Yape, Niubiz, Culqi ni Mercado Pago ahora.
+  - Cada cambio de suscripción se audita (plan.changed). Endpoints en Api/Endpoints/Billing.
+  Aceptación: el plan controla las capacidades; los cambios de suscripción quedan auditados.
+
+Tarea 13 - Laby AI (backend)
+  - Modules/AI: IAiProvider (proveedor reemplazable), límites de consumo vía
+    PlanLimit.AiGenerationsPerMonth, registro de uso, implementación de
+    IAiSiteDraftGenerator (estructura de páginas, contenido comercial, SEO básico,
+    colores y diseño) usando solo SectionTypes de la sección 3.10.
+  - Endpoints en Api/Endpoints/Ai (sección 3.10). Nunca guardes ni publiques por tu cuenta:
+    solo devuelves la propuesta.
+  Aceptación: un negocio nuevo obtiene un borrador útil y conserva el control de los cambios.
+
+Tarea 14 - HybridCache y Redis  (Hito H3)
+  - ICacheService sobre HybridCache (L1 memoria, L2 Redis), claves por tenant, tags e
+    invalidación. Cachea planes, roles y permisos. Documenta la estrategia de invalidación
+    en docs/caching.md para que B la aplique a plantillas, SEO y configuración.
+  Aceptación: caché consistente entre instancias y sin servir datos de un tenant a otro
+  (con prueba).
+
+Tarea 15 - Seguridad, auditoría y observabilidad  (Hito H3)
+  - HTTPS, rate limiting, protección contra fuerza bruta, validaciones, XSS/CSRF según el flujo
+    de auth. Auditoría real (IAuditLogger) en login, cambios de plan y configuración.
+  - OpenTelemetry, logging estructurado, health checks y Application Insights/Azure Monitor.
+    Sin secretos ni datos sensibles innecesarios en logs.
+  Aceptación: las operaciones críticas se trazan y se puede diagnosticar un flujo.
+
+Tarea 16 - Eventos de dominio y Outbox  (Hito H3)
+  - Despacho de eventos de dominio tras SaveChanges, Outbox transaccional con
+    procesador en segundo plano, reintentos e idempotencia (sin duplicar efectos).
+  - INotificationSender con implementación inicial en log.
+  Aceptación: un fallo al enviar notificaciones no pierde la transacción principal ni duplica operaciones.
+
+Tarea 17 - Pruebas y producción (parte A)
+  - Pruebas de dominio/aplicación/API de BuildingBlocks, Identity, Billing e IA (aislamiento
+    multi-tenant, permisos, suscripciones).
+  - IaC (según el ADR) y pipeline de Azure DevOps: Container Apps, Azure SQL, Redis, Blob
+    Storage, Key Vault, Front Door (con soporte para subdominio comodín y dominios propios
+    de los sitios publicados) y Application Insights.
+  Aceptación: CI compila y ejecuta pruebas; un ambiente de prueba se despliega de forma reproducible.
+
+CRITERIOS DE ENTREGA
+  - Cada tarea cumple su aceptación. Commits pequeños por tarea en ramas agent-a/*.
+  - Nada fuera de tu propiedad de archivos. Al terminar cada hito, actualiza
+    docs/coordination/status.md.
+
+================================================================================
+PROMPT AGENTE B  (Tareas 7, 8, 9, 10, 11, 12, 13-UI, 14/15/16-parte B, 17-parte B)
+================================================================================
+Eres el Agente B del proyecto Buildy (Buildy Sites, Fase 1: SaaS multitenant, Modular
+Monolith con Clean Architecture, DDD, CQRS y Vertical Slice, .NET 10, EF Core para
+comandos, Dapper para consultas, SQL Server, HybridCache + Redis, Angular con Signals y
+PrimeNG). Trabajas en paralelo con el Agente A, que implementa plataforma, Identity,
+Billing e IA backend.
+
+Antes de empezar lee: alcance.txt completo (tareas y secciones 1 a 4 de la división),
+fase1.txt y buildy.txt. Respeta el alcance: no implementes Commerce, CRM, Automation, ERP
+ni Analytics; no uses microservicios; no crees abstracciones sin consumidor real.
+
+TU PROPIEDAD DE ARCHIVOS está en la sección 2. NO toques Program.cs, AppHost, BuildingBlocks,
+Directory.*.props, .sln, infra, ni los módulos Identity, Billing o AI. Si necesitas algo de A,
+escríbelo en docs/sites/requests-to-agent-a.md y sigue con otra cosa. Consume los contratos
+de la sección 3 tal cual; mientras no llegue H0, trabaja con API simulada en el frontend.
+
+ORDEN DE TRABAJO
+Paso 0 - Frontend (no depende de A, empieza ya)
+  - Scaffold de src/frontend: Angular, TypeScript, SCSS, Angular Signals, PrimeNG,
+    @angular/cdk (drag & drop). Rutas con carga diferida por área: auth, billing, dashboard,
+    sites, builder. Cliente HTTP tipado y simulable (mocks) según la sección 3.11.
+
+Tarea 8 - Plantillas y experiencia inicial del portal
+  - Plantillas profesionales como datos (páginas, secciones, estilos) para al menos 5 tipos
+    de negocio (por ejemplo veterinaria, restaurante, consultorio/profesional independiente,
+    servicios técnicos, tienda de barrio). Usa los SectionTypes de la sección 3.10.
+  - Pantallas de registro, login, recuperación de contraseña, perfil y selección de plan,
+    consumiendo la API de A y docs/api/auth-flow.md (interceptors de JWT/refresh/CSRF según ese flujo).
+  - Dashboard y flujo de creación guiada (Signals + PrimeNG). Catálogo de plantillas
+    servido por Sites (consulta con Dapper).
+  Aceptación: un usuario puede seleccionar una plantilla e iniciar un sitio con contenido editable.
+
+Tarea 7 - Dominio y API de Sites  (empieza al llegar H0)
+  - Modules/Sites: Website, Template, Page, Section, Component, Lead y MediaFile con sus
+    reglas y TenantId (ITenantOwned). Persistencia propia: SitesDbContext (hereda de
+    ModuleDbContext), esquema "sites", migraciones en Modules/Sites/Infrastructure/Persistence,
+    consultas de lectura con Dapper (listados, dashboard, catálogo de plantillas).
+  - Casos de uso verticales: crear, listar, editar, duplicar y eliminar sitios; borradores y
+    publicación. Valida permisos (.RequirePermission), ownership y límites de plan
+    (IPlanLimitService: Websites, PagesPerWebsite).
+  - Endpoints agrupados en Api/Endpoints/Sites (IEndpointGroup). SitesModule : IModule.
+  - Usa tests/Buildy.TestingSupport de A para demostrar aislamiento entre tenants.
+  Aceptación: un tenant administra múltiples sitios y el API valida permisos, ownership
+  y límites de plan.
+
+Tarea 9 - Constructor visual
+  - Agregar, ordenar y configurar secciones con drag & drop; editar textos, imágenes,
+    botones, colores y enlaces. Vista previa responsive, guardado automático y recuperación
+    de cambios (por ejemplo borrador local + versión del servidor).
+  Aceptación: el sitio se personaliza sin código y la vista previa representa el contenido guardado.
+
+Tarea 10 - Medios, formularios y WhatsApp
+  - Subida a Azure Blob Storage ("blobs"): valida formato, tamaño, permisos y relación
+    tenant/sitio (ruta por tenant), y respeta PlanLimit.StorageMb. Audita media.uploaded.
+  - Formularios configurables; cada envío público crea un Lead trazable al sitio
+    (PlanLimit.LeadsPerMonth). Dispara un evento de dominio e IOutbox para notificar con
+    INotificationSender. Audita lead.captured.
+  - Configuración del botón/enlace de WhatsApp del negocio.
+  Aceptación: recursos aislados por tenant; un formulario produce un lead trazable y
+  WhatsApp funciona en la página publicada.
+
+Tarea 11 - Publicación y dominios
+  - Publicación en subdominio gratuito (Sites:BaseDomain en sites.json): validación de
+    disponibilidad, actualización y despublicación. Renderiza/guarda el sitio publicado y
+    sirve páginas públicas resolviendo host -> tenant + sitio (usa ITenantContextSetter).
+  - Después, dominios propios: alta, verificación DNS y estado de HTTPS
+    (PlanLimit.CustomDomains, permiso domains.manage). Audita site.published,
+    site.unpublished, domain.connected, domain.verified.
+  Aceptación: los sitios publicados son accesibles desde fuera del portal y no pueden
+  resolverse bajo el tenant equivocado.
+
+Tarea 12 - SEO
+  - Títulos, descripciones, URL, textos alternativos e indexación editables por página;
+    genera metadatos, sitemap.xml y robots.txt al publicar. Advertencias de errores comunes
+    en el editor.
+  Aceptación: cada página publicada tiene metadatos válidos y editables, con advertencias.
+
+Tarea 13 (parte B) - Laby AI en la interfaz
+  - Pantalla "Crear con Laby AI": llama a POST /api/ai/site-drafts, muestra la propuesta
+    (páginas, textos, SEO, colores) para que el usuario la revise y edite.
+  - Endpoint y caso de uso POST /api/sites/from-ai-proposal en Sites: crea el sitio en
+    borrador solo tras la aprobación del usuario. Audita site.created.
+  Aceptación: un negocio nuevo obtiene un borrador útil con IA y conserva el control.
+
+Tareas 14, 15 y 16 (parte B)
+  - 14: cachea con ICacheService lo apropiado de Sites (plantillas con Scope Global;
+    configuración y SEO por tenant) con tags e invalidación al editar/publicar.
+  - 15: sanitiza todo contenido de usuario (HTML/atributos) en servidor y al renderizar el
+    sitio publicado; valida entradas y subidas; en el frontend evita inyección de HTML sin
+    sanitizar y aplica la política CSRF del flujo de A.
+  - 16: lanza eventos de dominio (SiteCreated, SitePublished, LeadCaptured) y maneja con
+    IDomainEventHandler; usa IOutbox solo para efectos externos (notificación de leads).
+
+Tarea 17 (parte B) - Pruebas
+  - Pruebas de dominio y aplicación de Sites (tests/Modules/Sites.*), de API de Sites
+    (tests/Api.Tests/Sites) y de frontend (unitarias y e2e): aislamiento multi-tenant,
+    permisos, límites de plan, guardado, publicación y formularios.
+  - e2e del flujo completo registro -> plan/plantilla -> edición -> publicación, midiendo
+    el tiempo contra el objetivo de menos de 5 minutos (se ejecuta en H4).
+  Aceptación: las pruebas de Sites y frontend pasan en CI.
+
+CRITERIOS DE ENTREGA
+  - Cada tarea cumple su aceptación. Commits pequeños por tarea en ramas agent-b/*.
+  - Nada fuera de tu propiedad de archivos. Documenta la API de Sites en docs/sites/api.md.
+
+
+
+================================================================================
+ACTUALIZACIÓN 1: SE SUMA EL AGENTE C (reasignación de tareas pendientes)
+================================================================================
+Estado al momento de esta actualización:
+  - Agente A: terminó hasta la tarea 5 (incluye H0 y H1).
+  - Agente B: terminó la tarea 8 (frontend inicial, plantillas, pantallas de auth/plan).
+  - Pendiente: tareas 6, 7, 9, 10, 11, 12, 13, 14, 15, 16 y 17.
+
+Esta actualización REEMPLAZA el reparto y la propiedad de archivos de las secciones
+1 y 2 SOLO para lo que se indica aquí. Todo lo demás de la división sigue igual
+(contratos de la sección 3, hitos, reglas de Git y archivos de solicitudes).
+
+--------------------------------------------------------------------------------
+U1. NUEVO REPARTO DE LO PENDIENTE
+--------------------------------------------------------------------------------
+AGENTE A (conserva)
+  Tarea 6   Billing y suscripciones  (Modules/Billing, Api/Endpoints/Billing)
+  Tarea 15  Seguridad, auditoría y observabilidad
+  Tarea 16  Eventos de dominio y Outbox (toca ModuleDbContext y migraciones, por eso se queda con A)
+  Tarea 17  (parte A) Pruebas de BuildingBlocks, Identity, Billing y Outbox
+  (A deja de hacer: tarea 13 backend, tarea 14 e IaC/pipeline de la tarea 17)
+
+AGENTE B (conserva)
+  Tarea 7   Dominio y API de Sites  <- prioridad: es la ruta crítica
+  Tarea 10  Medios, formularios y WhatsApp
+  Tarea 11  Publicación y dominios
+  Tarea 12  SEO
+  Tarea 13  (parte B) Pantalla de revisión de propuestas de Laby AI y /api/sites/from-ai-proposal
+  Tareas 14/15/16 (parte B) y Tarea 17 (parte B)
+  (B deja de hacer: tarea 9, el constructor visual)
+
+AGENTE C (nuevo)
+  Tarea 9   Constructor visual (frontend, solo la carpeta del builder)
+  Tarea 13  Laby AI backend (Modules/AI y Api/Endpoints/Ai)
+  Tarea 14  HybridCache + Redis (mecanismo y caché de planes/roles/permisos)
+  Tarea 17  (parte infraestructura) IaC y pipeline de CI/CD
+
+Orden recomendado para C: 9 -> 13 -> 14 -> 17 (infraestructura).
+Si C termina antes, puede asumir la parte de observabilidad de la tarea 15
+(OpenTelemetry, Application Insights), previo aviso en docs/coordination/requests-to-agent-a.md.
+
+PENDIENTE
+11 (publicación): es la ruta crítica para que un sitio sea visible.
+12 (SEO).
+10 (medios, formularios y WhatsApp).
+14-B (caché en Sites).
+Conectar el frontend a la API real.
+17 (infraestructura y pipeline).
+17-B (prueba e2e del flujo completo).
+--------------------------------------------------------------------------------
+U2. PROPIEDAD DE ARCHIVOS ACTUALIZADA
+--------------------------------------------------------------------------------
+AGENTE C es dueño de:
+  - src/frontend/src/app/features/builder/** (y sus pruebas unitarias)
+  - src/backend/Modules/AI/**, src/backend/Api/Endpoints/Ai/**, tests/Modules/AI.*/**
+  - src/backend/BuildingBlocks/Caching/**, tests/BuildingBlocks.Tests/Caching/**
+  - infra/** (o repo itlab-buildy-infra), azure-pipelines*.yml, docs/infra/**
+  - docs/ai.md, docs/caching.md
+
+AGENTE A deja de ser dueño de: Modules/AI, Api/Endpoints/Ai, BuildingBlocks/Caching,
+infra/**, azure-pipelines*.yml. Sigue siendo dueño de todo lo demás de la sección 2
+(Program.cs, AppHost, ServiceDefaults, resto de BuildingBlocks, Identity, Billing,
+archivos raíz de la solución).
+
+AGENTE B deja de ser dueño de: src/frontend/src/app/features/builder/**. Sigue siendo
+dueño del resto de src/frontend/** (scaffold, package.json, angular.json, rutas,
+auth, billing, dashboard, sites, e2e).
+
+Puntos de contacto entre agentes:
+  - Si C necesita registrar algo en Program.cs, en AppHost o en el .sln, o una
+    dependencia en Directory.Packages.props, lo pide a A en
+    docs/coordination/requests-to-agent-a.md (carpeta de C: la crea C).
+    Los paquetes propios de C se pueden declarar con VersionOverride en su .csproj.
+  - La ruta lazy del builder en src/frontend/src/app/app.routes.ts es de B: B debe
+    apuntar a features/builder/builder.routes.ts (C lo exporta). Si falta, C lo pide a B
+    en docs/coordination/requests-to-agent-b.md.
+  - Contrato del builder: C usa el formato de plantillas/páginas/secciones que B ya
+    creó en la tarea 8 y los endpoints de docs/sites/api.md (B debe publicarlo pronto).
+    Hasta que B tenga los endpoints, C trabaja con API simulada.
+  - Los stubs del H0 que reemplaza C (ICacheService) se registran con TryAdd; C debe
+    verificar cómo los registró A y reemplazarlos dentro de su propia clase de registro.
+
+--------------------------------------------------------------------------------
+U3. AVISOS PARA PEGAR A LOS AGENTES EXISTENTES
+--------------------------------------------------------------------------------
+Aviso para el Agente A:
+  Se suma el Agente C. A partir de ahora NO hagas la tarea 13 (backend de IA), la tarea 14
+  (HybridCache) ni la IaC/pipeline de la tarea 17: son de C y esas carpetas ya no son tuyas
+  (ver ACTUALIZACIÓN 1 al final de alcance.txt). Tu pendiente es: tarea 6, tarea 15,
+  tarea 16 y pruebas de la tarea 17 (BuildingBlocks, Identity, Billing, Outbox). Si ya tocaste
+  algo de lo que pasa a C, haz commit y avisa en docs/coordination/status.md. Atiende las
+  solicitudes de C en docs/coordination/requests-to-agent-a.md.
+
+Aviso para el Agente B:
+  Se suma el Agente C. A partir de ahora NO hagas la tarea 9 (constructor visual): la
+  carpeta src/frontend/src/app/features/builder/** pasa a C (ver ACTUALIZACIÓN 1 al final de
+  alcance.txt). Prioriza la tarea 7, publica pronto docs/sites/api.md y deja en app.routes.ts
+  la ruta lazy hacia features/builder/builder.routes.ts. Luego sigue con 10, 11, 12, 13 (UI)
+  y tus partes de 14/15/16/17. Si ya empezaste el builder, haz commit y avisa en
+  docs/sites/status.md.
+
+================================================================================
+PROMPT AGENTE C  (Tareas 9, 13-backend, 14, 17-infraestructura)
+================================================================================
+Eres el Agente C del proyecto Buildy (Buildy Sites, Fase 1: SaaS multitenant, Modular
+Monolith con Clean Architecture, DDD, CQRS y Vertical Slice, .NET 10, EF Core para
+comandos, Dapper para consultas, SQL Server, HybridCache + Redis, Aspire, Angular con
+Signals y PrimeNG). Te sumas cuando el Agente A ya terminó hasta la tarea 5 y el Agente B
+ya terminó la tarea 8. A y B siguen trabajando en paralelo contigo.
+
+Antes de empezar:
+  1. Lee alcance.txt completo (tareas, secciones 1 a 4 de la división y ACTUALIZACIÓN 1),
+     fase1.txt y buildy.txt.
+  2. Revisa el estado real del repositorio (git log, docs/coordination/status.md,
+     docs/sites/api.md si existe, Program.cs, AppHost, BuildingBlocks) antes de asumir nada.
+     Respeta lo ya implementado; no lo reescribas.
+  3. Respeta el alcance: no implementes Commerce, CRM, Automation, ERP ni Analytics; no uses
+     microservicios ni RabbitMQ/Service Bus; no crees abstracciones sin consumidor real.
+
+TU PROPIEDAD DE ARCHIVOS está en U2. NO toques Identity, Billing, Modules/Sites,
+Api/Endpoints/Sites, Program.cs, AppHost, ServiceDefaults, el resto de BuildingBlocks, el .sln,
+Directory.Packages.props ni el resto de src/frontend. Si necesitas algo ajeno, escríbelo en
+docs/coordination/requests-to-agent-a.md (para A) o docs/coordination/requests-to-agent-b.md
+(para B) y continúa con otra cosa. Trabaja en ramas agent-c/*, commits pequeños por tarea.
+
+ORDEN DE TRABAJO
+Tarea 9 - Constructor visual (frontend, carpeta features/builder)
+  - Agregar, ordenar y configurar secciones con drag & drop (@angular/cdk); editar textos,
+    imágenes, botones, colores y enlaces. Soporta todos los SectionTypes de la sección 3.10
+    de alcance.txt (hero, about, services, gallery, testimonials, contact, form, cta, whatsapp,
+    text, image, footer).
+  - Vista previa responsive (escritorio, tablet, móvil), guardado automático y recuperación de
+    cambios (borrador local + versión del servidor; maneja conflictos simples).
+  - Angular Signals + PrimeNG. Exporta features/builder/builder.routes.ts.
+  - Usa el formato de plantillas/páginas/secciones creado por B en la tarea 8 y los endpoints
+    de docs/sites/api.md. Mientras B no los tenga listos, trabaja con una API simulada aislada
+    dentro de tu carpeta, fácil de quitar.
+  - Todo contenido de usuario que renderices en la vista previa debe pasar por sanitización
+    (sin inyección de HTML sin sanitizar).
+  Aceptación: el sitio puede personalizarse sin código y la vista previa representa el
+  contenido guardado.
+
+Tarea 13 - Laby AI (backend)
+  - Modules/AI: IAiProvider (proveedor reemplazable por configuración), implementación de
+    IAiSiteDraftGenerator con los tipos exactos de la sección 3.10 (AiSiteDraftRequest,
+    AiSiteDraftProposal, etc.) y solo SectionTypes permitidos. Si el contrato ya existe en
+    BuildingBlocks/AI, no lo renombres.
+  - Límites de consumo con IPlanLimitService (PlanLimit.AiGenerationsPerMonth; si Billing aún
+    es stub, usa el contrato y no accedas al módulo Billing) y registro de uso.
+  - Endpoints en Api/Endpoints/Ai: POST /api/ai/site-drafts (exige permiso ai.use; devuelve la
+    propuesta SIN guardar ni publicar) y GET /api/ai/usage. Audita ai.draft.generated con
+    IAuditLogger sin incluir el texto completo del usuario.
+  - Un proveedor "fake" determinista para desarrollo y pruebas, y salidas validadas
+    (rechaza tipos de sección desconocidos, limita longitudes).
+  - Pruebas en tests/Modules/AI.*. Documenta en docs/ai.md.
+  Aceptación: un negocio nuevo obtiene un borrador útil y conserva el control de los cambios.
+
+Tarea 14 - HybridCache y Redis
+  - Implementa ICacheService (contrato de la sección 3.5) sobre HybridCache: L1 memoria,
+    L2 Redis ("redis" de Aspire), clave prefijada por TenantId con CacheScope.Tenant,
+    CacheScope.Global para datos compartidos, tags e invalidación por tag.
+  - Nadie accede a Redis directamente salvo excepción justificada y documentada.
+  - Cachea planes, roles y permisos con invalidación definida. Para eso usa los contratos
+    existentes; si necesitas un hook en Identity o Billing, pídeselo a A.
+  - Pruebas: consistencia entre dos instancias y que un tenant nunca recibe datos de otro.
+  - Documenta la estrategia de invalidación en docs/caching.md para que B la aplique a
+    plantillas, SEO y configuración.
+  Aceptación: caché consistente entre instancias y sin servir datos de un tenant a otro.
+
+Tarea 17 (parte infraestructura) - IaC y pipeline
+  - Registra primero un ADR (docs/adr/) si A no definió ya Terraform o Bicep; usa el que ya
+    esté decidido.
+  - IaC para Azure Container Apps, Azure SQL, Azure Redis, Blob Storage, Key Vault,
+    Front Door (con soporte para subdominio comodín y dominios propios de sitios publicados)
+    y Application Insights. Sin secretos en el repositorio (Key Vault + identidades administradas).
+  - Pipeline de Azure DevOps: compila backend y frontend, ejecuta pruebas, publica imágenes
+    y despliega a un ambiente de prueba.
+  Aceptación: CI compila y ejecuta pruebas; un ambiente de prueba se despliega de forma reproducible.
+
+CRITERIOS DE ENTREGA
+  - Cada tarea cumple su aceptación. Nada fuera de tu propiedad de archivos.
+  - Al terminar cada tarea, actualiza docs/coordination/status.md con una línea de estado
+    (si ese archivo es de A, escribe en docs/infra/status-agent-c.md).
+
+================================================================================
+ESTADO DE TAREAS Y RAMAS POR AGENTE (actualizado 2026-12-05)
+================================================================================
+Los cambios completados de las ramas independientes T11, T14, T15 y T16 se
+integraron en dev. Las tareas sin rama están pendientes de iniciar o de
+publicar una rama de trabajo.
+
+AGENTE A (plataforma, Identity, Billing y tareas transversales)
+| Tarea | Rama | Estado |
+|-------|------|--------|
+| 1 — Alcance y criterios | agent-a/task-1-mvp-scope | Completada e integrada en dev |
+| 2 — Aspire y configuración local | agent-a/task-2-local-setup | Completada e integrada en dev |
+| 3 — Persistencia | agent-a/task-3-persistence | Completada e integrada en dev |
+| 4 — BuildingBlocks | agent-a/task-4-building-blocks | Completada e integrada en dev |
+| 5 — Identity y tenants | agent-a/task-5-identity | Completada e integrada en dev |
+| 6 — Billing | agent-a/task-6-billing | Completada e integrada en dev |
+| 13 — Laby AI backend | Reasignada a C; ver tabla de C | Completada e integrada en dev |
+| 14 — HybridCache, Redis y feature flag persistido | agent-c/task-14-caching; agent-a/task-14-redis-db-flag | Completada e integrada en dev; flag inicialmente deshabilitado |
+| 15 — Seguridad, auditoría y observabilidad | agent-a/task-15-security-observability | Completada e integrada en dev |
+| 16 — Domain Events y Outbox | agent-a/task-16-domain-events-outbox | Completada e integrada en dev |
+| 17A — Pruebas de BuildingBlocks, Identity, Billing y Outbox | agent-a/task-17a-platform-tests | Integrada en dev (`d46bd37`); suites locales aprobadas |
+
+AGENTE B (Sites y frontend)
+| Tarea | Rama | Estado |
+|-------|------|--------|
+| 7 — Dominio y API de Sites | agent-b/task-7-sites | Completada e integrada en dev |
+| 8 — Plantillas y portal | agent-b/task-8-templates-portal | Completada e integrada en dev |
+| 9 — Constructor visual | Reasignada a C; ver tabla de C | Completada e integrada en dev |
+| 10 — Medios, formularios y WhatsApp | dev (cambios locales) | Implementada y probada; sin commit/push |
+| 11 — Publicación y dominios | agent-b/task-11-publishing | Completada e integrada en dev |
+| 12 — SEO | — (sin rama) | Pendiente |
+| 13B — Revisión/aprobación de propuestas de Laby AI | agent-c/task-13-complete | Completada e integrada en dev |
+| 14B/15B/16B — Integraciones de Sites/frontend | — (sin rama) | Pendientes de implementación/integración |
+| 17B — Pruebas de Sites y frontend | — (sin rama) | Pendiente |
+
+AGENTE C (constructor, IA backend, caché e infraestructura)
+| Tarea | Rama | Estado |
+|-------|------|--------|
+| 9 — Constructor visual | agent-c/task-9-builder | Completada e integrada en dev |
+| 13 — Laby AI backend | agent-c/task-13-ai-backend; agent-c/task-13-complete | Completada e integrada en dev |
+| 14 — HybridCache y Redis | agent-c/task-14-caching | Completada e integrada en dev |
+| 17 — IaC y pipeline CI/CD | — (sin rama) | Pendiente |
+
+
+
+LISTO T10 — Medios, formularios y WhatsApp: Blob Storage con validación y aislamiento por tenant; formularios que crean leads; enlace WhatsApp.
+LISTO T12 — SEO: metadatos editables por página, generación de sitemap/robots al publicar y advertencias en el editor.
+LISTO T14B — Caché en Sites: plantillas/configuración/SEO con invalidación.
+LISTO T15B — Seguridad en Sites/frontend: validaciones y sanitización XSS, protección CSRF.
+LISTO T16B — Eventos en Sites: eventos de dominio y Outbox para efectos externos, como notificar leads.
+Calidad y preparación para producción
+
+T17A: pruebas de BuildingBlocks, Identity, Billing y Outbox.
+T17B: pruebas de Sites/API/frontend, incluyendo E2E del flujo de publicación en menos de cinco minutos.
+T17 infraestructura: IaC de Azure y pipeline CI/CD con despliegue de prueba.

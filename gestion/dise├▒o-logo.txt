@@ -1,0 +1,98 @@
+me ideas para crear  el logo de Buildy ,
+Aquí van ideas para el logo de Buildy, pensadas a partir de lo que es el producto: crear y publicar un sitio en menos de 5 minutos, con la idea de crecer hacia Commerce, CRM y ERP, y con Laby AI como asistente.
+
+Conceptos
+1. La "B" de bloques
+Una B formada por 3 o 4 bloques apilados, como piezas de construcción o secciones de una página. Cuenta la idea central de armar tu negocio pieza a pieza. Además, cada bloque puede tomar el color de un módulo (Sites, Commerce, CRM) a medida que crezca la plataforma.
+
+2. La ventana del navegador que crece
+Un rectángulo redondeado con la barra de un navegador, del que sale un bloque o una flecha hacia arriba. Se entiende sin explicación: "tu sitio web, rápido". Funciona muy bien como ícono de app.
+
+3. La B que es una página
+La B dibujada como un wireframe, con una cabecera, dos bloques de contenido y un botón. Para quien lo ve, es una página en construcción. Es minimalista y se diferencia de Wix o Squarespace, que usan solo letras.
+
+4. El cursor que construye
+La "y" final de Buildy, o el punto de la "i", convertido en un cursor de clic o un destello de IA. Así el logo puede ser solo la palabra, con un único detalle memorable. Encaja con Laby AI.
+
+5. El isométrico
+Un cubo isométrico abierto o una B en perspectiva 3D. Da una sensación de plataforma sólida, de "Business OS". Es bueno para comunicar escala hacia ERP, pero se aleja un poco del emprendedor que empieza.
+
+6. Andamio y crecimiento
+Tres barras verticales de distinta altura, que son a la vez un andamio y una gráfica que sube: construir y crecer. Sencillo, aunque más genérico.
+
+
+PROMPTS
+(En inglés porque los generadores de imagen responden mejor. Cada prompt es independiente: se puede enviar solo.
+Paleta base: índigo #4F46E5 + cian #06B6D4. Para otra paleta, cambia solo esos dos valores.)
+
+
+PROMPT 1 · La "B" de bloques
+
+Design a minimalist flat vector logo for "Buildy", a SaaS platform where entrepreneurs build and publish their business website in under 5 minutes, and later grow into e-commerce, CRM and ERP.
+Symbol: a capital letter "B" made of 3 or 4 stacked rounded rectangular building blocks, like page sections or construction pieces, with a slight horizontal offset between blocks to suggest assembly. Each block can use a different shade of the palette.
+Wordmark: "Buildy" to the right of the symbol, in a modern geometric rounded sans-serif (Poppins / Plus Jakarta Sans style), semi-bold, dark slate #1E293B.
+Palette: indigo #0a01bb,rgb(79, 71, 238)b and cyan #06B6D4, on a white background.
+Style: flat, clean, generous negative space, consistent corner radius, no gradients, no shadows, no 3D, no mockups, no extra text.
+Must stay legible as a 32x32 favicon and as an app icon.
+Output: 1) horizontal logo (symbol + wordmark), 2) symbol alone, 3) monochrome version, 4) version on a dark background.
+
+
+PROMPT 2 · La ventana del navegador que crece
+
+Design a minimalist flat vector logo for "Buildy", a SaaS platform where entrepreneurs build and publish their business website in under 5 minutes.
+Symbol: a simple rounded browser window (top bar with three small dots) with one solid block rising out of its top edge, or an upward arrow emerging from it, conveying "your website, built fast and growing".
+Wordmark: "Buildy" to the right of the symbol, in a friendly geometric sans-serif (Manrope / Poppins style), semi-bold, dark slate #1E293B.
+Palette: indigo #4F46E5 for the window, cyan #06B6D4 for the rising block or arrow, on a white background.
+Style: flat, clean, thick consistent strokes or solid shapes, no gradients, no shadows, no 3D, no mockups, no extra text.
+Must stay legible as a 32x32 favicon and as an app icon.
+Output: 1) horizontal logo, 2) symbol alone in a rounded-square app icon, 3) monochrome version, 4) version on a dark background.
+
+
+PROMPT 3 · La B que es una página
+
+Design a minimalist flat vector logo for "Buildy", a SaaS website builder for entrepreneurs.
+Symbol: a capital letter "B" whose shape is also a website wireframe. Inside the B, a header bar at the top, two content blocks in the bowls of the letter and a small pill-shaped button at the bottom. Reading it as a letter and as a web page must both be obvious.
+Wordmark: "Buildy" next to the symbol, in a clean geometric sans-serif (Inter / Satoshi style), bold, dark slate #1E293B.
+Palette: indigo #4F46E5 for the letter outline, cyan #06B6D4 for the button accent, on a white background.
+Style: flat line-and-shape icon, uniform stroke weight, rounded corners, minimal detail, no gradients, no shadows, no 3D, no extra text.
+Must stay legible as a 32x32 favicon: simplify the inner wireframe at small sizes.
+Output: 1) horizontal logo, 2) symbol alone, 3) simplified favicon version, 4) monochrome version, 5) version on a dark background.
+
+
+PROMPT 4 · El cursor que construye
+
+Design a minimalist wordmark logo for "Buildy", a SaaS website builder for entrepreneurs with a built-in AI assistant.
+Concept: the logo is mainly the word "Buildy" in a modern rounded geometric sans-serif (Plus Jakarta Sans / Poppins style), bold, dark slate #1E293B, with ONE memorable detail: the dot of the "i" replaced by a small mouse-pointer cursor or a four-point AI sparkle, in cyan #06B6D4 (variant: the tail of the "y" ends as a cursor arrow in indigo #4F46E5).
+The detail must feel integrated into the letterforms, not pasted on top.
+Style: flat, clean kerning, no gradients, no shadows, no 3D, white background, no extra text.
+Also derive a standalone icon: a "B" or "b" with the same cursor/sparkle detail, usable as a 32x32 favicon.
+Output: 1) wordmark with cursor variant, 2) wordmark with sparkle variant, 3) standalone icon, 4) monochrome version, 5) version on a dark background.
+
+
+PROMPT 5 · El isométrico
+
+Design a modern vector logo for "Buildy", a business platform that starts as a website builder and grows into e-commerce, CRM and a full business operating system.
+Symbol: an isometric open cube or a capital "B" built in isometric perspective from stacked blocks, conveying a solid, modular platform. Use three flat tones to show the faces (top, left, right) instead of gradients.
+Wordmark: "Buildy" to the right of the symbol, in a strong, clean sans-serif (Inter / General Sans style), bold, dark slate #1E293B.
+Palette: indigo #4F46E5, a lighter indigo tint and cyan #06B6D4 for the three faces, on a white background.
+Style: flat isometric, precise geometry, no gradients, no drop shadows, no photorealism, no extra text. Keep it friendly, not corporate-cold.
+Must stay recognizable as a 32x32 favicon.
+Output: 1) horizontal logo, 2) symbol alone, 3) monochrome version, 4) version on a dark background.
+
+
+PROMPT 6 · Andamio y crecimiento
+
+Design a minimalist flat vector logo for "Buildy", a SaaS platform that helps entrepreneurs build their website and grow their business.
+Symbol: three vertical rounded bars of increasing height (short, medium, tall), connected by thin horizontal lines like scaffolding, so the shape reads as a construction scaffold and a rising growth chart at the same time. Optionally the bars form a subtle "B" silhouette.
+Wordmark: "Buildy" to the right of the symbol, in a friendly geometric sans-serif (Poppins / Manrope style), semi-bold, dark slate #1E293B.
+Palette: bars going from indigo #4F46E5 to cyan #06B6D4 (one flat color per bar, no gradient), on a white background.
+Style: flat, simple, balanced spacing, rounded ends, no gradients, no shadows, no 3D, no extra text. Avoid looking like a generic analytics or Wi-Fi icon.
+Must stay legible as a 32x32 favicon.
+Output: 1) horizontal logo, 2) symbol alone, 3) monochrome version, 4) version on a dark background.
+
+
+TIPS PARA ITERAR
+- Si sale con texto raro o letras mal escritas: añade "the only text is the word Buildy, spelled exactly B-u-i-l-d-y".
+- Si sale muy recargado: añade "even simpler, fewer elements, more negative space".
+- Si lo necesitas editable: pide "SVG output" (solo agentes que generan código) o vectoriza el PNG elegido en Illustrator, Figma o vectorizer.ai.
+- Compara siempre los conceptos en tamaño favicon (32x32) antes de elegir.

@@ -1,0 +1,303 @@
+# Tareas para 2 agentes: A y B
+
+Actualizado: 2026-12-06, con `dev` en `2363a10`.
+
+## Resumen
+
+| Orden | Agente A: plataforma e infraestructura | Agente B: Sites, pruebas y documentación |
+|---|---|---|
+| 1 | **A2**: IP real del cliente detrás de Front Door (alta) | **B1**: guía de caché de Sites en `docs/caching.md` (alta) |
+| 2 | **A3**: estabilizar la prueba de caché intermitente (media) | **B2**: pruebas pendientes de T10 (alta) |
+| 3 | **A4**: Terraform, Dockerfile y pipeline (baja) | **B3**: e2e "crear y publicar en menos de 5 minutos" (media) |
+| 4 | — | **B4**: documentación de arquitectura y módulos (opcional) |
+
+**Cómo usarlo:** copia el bloque completo de cada agente (sección "AGENTE A" o "AGENTE B") y pégalo en su sesión. Cada bloque trae sus reglas y sus tareas en orden; el agente hace una, la integra en `dev` y sigue con la siguiente.
+
+**Ya hecho en `dev`, no repetir:**
+- **A1**: `DbContextOptions<TContext>` en Identity y Billing (`30219b2`). Si un agente está en A1, debe parar.
+- **Caché de WhatsApp (T10)**: `2363a10`.
+
+---
+
+## AGENTE A (copiar todo el bloque)
+
+````markdown
+Eres el Agente A (plataforma e infraestructura) de Buildy. Haz estas tareas en orden: A2 → A3 → A4. Termina e integra cada una antes de empezar la siguiente.
+
+# Reglas
+
+- **Tu zona de archivos es solo esta:**
+  - `src/backend/Api/**`;
+  - `tests/Api.Tests/**`;
+  - `tests/BuildingBlocks.Tests/Caching/**`;
+  - `infra/**`;
+  - `azure-pipelines.yml`, `Dockerfile` y `.dockerignore`;
+  - `docs/security/**` y `docs/infra/**`.
+
+  El Agente B trabaja en paralelo en Sites, `docs/caching.md`, `tests/Modules/Sites.Persistence.Tests`, `tests/e2e` y `docs/architecture|modules`: no toques nada de eso. Si necesitas un cambio fuera de tu zona, anótalo en `docs/coordination/requests-to-agent-b.md`.
+- Antes de cada tarea: `git fetch origin`, revisa `git log origin/dev` y `docs/coordination/status.md`. Si ya está hecha, no la repitas: avisa.
+- Una rama por tarea, desde `origin/dev`, en tu propio worktree: `git worktree add ../buildy-<tarea> -b <rama> origin/dev`.
+- No modifiques el código de producción de `BuildingBlocks/` salvo la excepción indicada en A3.
+- No hay .sln: compila y prueba proyecto por proyecto.
+  - Backend: `tests/Api.Tests`, `tests/Buildy.BuildingBlocks.Tests`, `tests/BuildingBlocks.Tests/Caching` y `tests/Modules/{AI,Billing.Persistence,Identity.Persistence,Sites.Persistence}.Tests`.
+  - Portal: `npm run test:ci` en `src/frontend/buildy-portal`.
+- Primero la prueba que falla, después el arreglo.
+- Para integrar:
+  1. trae `origin/dev` a tu rama;
+  2. resuelve conflictos;
+  3. corre todas las suites;
+  4. haz merge `--no-ff` a `dev` y push.
+
+  Si `dev` avanzó mientras tanto, repite. Nunca hagas push forzado a `dev`.
+- Al terminar cada tarea, añade **solo tu fila** en `docs/coordination/status.md`, con el commit y las pruebas. Si hay conflicto con la fila de B, conserva las dos.
+
+# Al empezar (una sola vez)
+
+Arranca el AppHost y comprueba que `/health` del API responde 200. Esto cierra la verificación de A1. Si falla, anótalo en `status.md` y avisa antes de seguir.
+
+# A2: IP real del cliente detrás de Front Door (prioridad alta)
+
+Rama: `agent-a/a2-forwarded-headers`
+
+**Estado actual en `dev`**:
+- `src/backend/Api/Endpoints/Sites/PublicSiteRateLimitPolicy.cs` (de T15B) ya limita el sitio público por IP usando `RemoteIpAddress`. Sus pruebas están en `tests/Api.Tests/Sites/PublicSiteRateLimitPolicyTests.cs`.
+- No hay `UseForwardedHeaders`. Detrás de Front Door todos los visitantes llegan con la IP del proxy y comparten un solo contador.
+- Las políticas `identity-*` (`IdentityEndpoints.cs`) tienen el mismo problema.
+
+**Cambios**:
+1. `ForwardedHeadersOptions`:
+   - `XForwardedFor | XForwardedProto | XForwardedHost`;
+   - `ForwardLimit = 1`;
+   - `KnownNetworks` leídas de `ForwardedHeaders:KnownNetworks` (lista de CIDR).
+   - Sin configuración, se confía solo en loopback (el valor por defecto). **Nunca** vacíes `KnownNetworks` y `KnownProxies`: cualquiera podría falsificar `X-Forwarded-For` y saltarse el límite.
+   - `app.UseForwardedHeaders()` va primero en el pipeline: antes del logging HTTP, CORS, autenticación, `UseRateLimiter` y el mapeo de endpoints.
+2. Política con nombre `public-site`:
+   - 120 peticiones por minuto por IP, sin cola, configurables en `SitesOptions`;
+   - 429 con `Retry-After`;
+   - se aplica a todas las rutas de `PublicSiteEndpoints`, incluidas `/sitemap.xml` y `/robots.txt`;
+   - mantén `PublicSiteRateLimitPolicy` y sus pruebas.
+3. Añade `Microsoft.AspNetCore.Mvc.Testing` a `tests/Api.Tests`. Si hace falta, añade `public partial class Program;`.
+
+**Pruebas** (en `tests/Api.Tests`, con `WebApplicationFactory` y servicios externos sustituidos, sin SQL ni Redis reales):
+- Desde un proxy de confianza, dos IPs distintas en `X-Forwarded-For` tienen contadores separados.
+- Desde un origen que no es de confianza, `X-Forwarded-For` se ignora.
+- Al superar el límite: 429 con `Retry-After`.
+- `/health` no está sujeto a `public-site`.
+
+**Documentación**:
+- `docs/security/`: la política y el riesgo de falsificación;
+- `docs/infra/`: la clave `ForwardedHeaders:KnownNetworks` y los rangos de Front Door por entorno (etiqueta de servicio `AzureFrontDoor.Backend`).
+
+# A3: estabilizar la prueba de caché intermitente (prioridad media)
+
+Rama: `agent-a/a3-stable-cache-tests`
+
+**Contexto**: una prueba de `tests/BuildingBlocks.Tests/Caching` falló una vez y luego pasó varias veces seguidas. Tiene que ser determinista antes de montar el CI. Hay dos sospechosos que usan el reloj real:
+- `HybridCacheServiceTests.cs`, líneas ~108-127: expiración local de 300 ms y luego `Task.Delay(localExpiration + 200 ms)`;
+- `RedisCacheIntegrationTests.cs`, línea ~39: `Task.Delay(300)`, que espera la escritura en L2 que HybridCache hace en segundo plano, y un sondeo con `Task.Delay(50)`.
+
+**Pasos**:
+1. Reprodúcelo:
+   - ejecuta el proyecto en bucle (50 veces o más), también con la CPU cargada (otras suites en paralelo);
+   - anota qué prueba falla y con qué mensaje.
+2. Sustituye las esperas fijas:
+   - expiraciones con `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`);
+   - escrituras en segundo plano, con un sondeo hasta que se cumpla la condición, con un plazo máximo (por ejemplo, 5 s). Nunca un `Delay` fijo.
+3. **Excepción permitida:** si para inyectar `TimeProvider` hay que tocar `BuildingBlocks`, haz el cambio mínimo y explícalo en el commit.
+4. Marca las pruebas que necesitan Redis real con `Trait("Category","Integration")`.
+
+**Verificación**: 100 ejecuciones seguidas sin fallos (comando y resultado en `status.md`). La suite completa no tarda más que antes.
+
+# A4: Terraform, Dockerfile y pipeline de Azure DevOps (T17, prioridad baja)
+
+Rama: `agent-a/a4-iac-cicd`
+
+**Contexto**: no hay `.tf`, pipelines ni Dockerfile. Lee primero `docs/adr/0001-terraform-as-primary-iac.md` y respeta sus decisiones.
+
+**Alcance**:
+1. `Dockerfile` multi-stage para `src/backend/Api` y `.dockerignore`.
+2. `infra/terraform/` con un módulo por recurso:
+   - cómputo: Container Apps o App Service, según el ADR; si el ADR no decide, propón uno y justifícalo;
+   - Azure SQL;
+   - Azure Cache for Redis;
+   - Storage (Blob);
+   - Front Door, enrutando a la API.
+
+   Además:
+   - entorno en `infra/terraform/envs/dev`;
+   - estado remoto en Storage;
+   - **ningún secreto en el código**: todo va en variables o en Key Vault;
+   - `terraform fmt -check` y `terraform validate` deben pasar.
+3. `azure-pipelines.yml` con etapas:
+   1. compilar;
+   2. pruebas unitarias, sin `Category=Integration`;
+   3. pruebas del portal;
+   4. imagen Docker;
+   5. `terraform plan`;
+   6. despliegue a `dev`, con aprobación manual.
+4. `docs/infra/README.md`: qué crea cada módulo, variables, cómo ejecutarlo en local y qué credenciales y service connections hacen falta.
+
+**Límites**:
+- No ejecutes `terraform apply`, no crees recursos en Azure y no crees service connections.
+- Deja el pipeline listo y anota en `status.md` exactamente qué credenciales faltan; solo el humano puede darlas.
+- Si crear el PR vuelve a bloquearse por la autenticación de Azure DevOps, integra por merge a `dev` y anótalo.
+- El e2e del Agente B (`tests/e2e`) entrará después como etapa aparte: no lo añadas hasta que B lo tenga integrado.
+````
+
+---
+
+## AGENTE B (copiar todo el bloque)
+
+````markdown
+Eres el Agente B (Sites, pruebas y documentación) de Buildy. Haz estas tareas en orden: B1 → B2 → B3 → B4 (B4 es opcional). Termina e integra cada una antes de empezar la siguiente.
+
+# Reglas
+
+- **Tu zona de archivos es solo esta:**
+  - `docs/caching.md`;
+  - `tests/Modules/Sites.Persistence.Tests/**`;
+  - `tests/e2e/**` (nuevo);
+  - atributos `data-testid` en `src/frontend/**`, y nada más del frontend;
+  - `docs/architecture/**` y `docs/modules/**`.
+
+  El Agente A trabaja en paralelo en `src/backend/Api`, `tests/Api.Tests`, `tests/BuildingBlocks.Tests/Caching`, `infra`, el pipeline y `docs/security|infra`: no toques nada de eso. Si necesitas un cambio fuera de tu zona, anótalo en `docs/coordination/requests-to-agent-a.md`.
+- **A1 ya está en `dev` (`30219b2`).** Si la estabas haciendo, déjala y descarta esa rama.
+- Antes de cada tarea: `git fetch origin`, revisa `git log origin/dev` y `docs/coordination/status.md`. Si ya está hecha, no la repitas: avisa.
+- Una rama por tarea, desde `origin/dev`, en tu propio worktree: `git worktree add ../buildy-<tarea> -b <rama> origin/dev`.
+- No modifiques el código de producción de `BuildingBlocks/` ni de los módulos. Si una prueba destapa un fallo, no lo arregles: repórtalo (ver B2).
+- No hay .sln: compila y prueba proyecto por proyecto.
+  - Backend: `tests/Api.Tests`, `tests/Buildy.BuildingBlocks.Tests`, `tests/BuildingBlocks.Tests/Caching` y `tests/Modules/{AI,Billing.Persistence,Identity.Persistence,Sites.Persistence}.Tests`.
+  - Portal: `npm run test:ci` en `src/frontend/buildy-portal`.
+- Para integrar:
+  1. trae `origin/dev` a tu rama;
+  2. resuelve conflictos;
+  3. corre todas las suites;
+  4. haz merge `--no-ff` a `dev` y push.
+
+  Si `dev` avanzó mientras tanto, repite. Nunca hagas push forzado a `dev`.
+- Al terminar cada tarea, añade **solo tu fila** en `docs/coordination/status.md`, con el commit y las pruebas. Si hay conflicto con la fila de A, conserva las dos.
+
+# B1: guía de caché de Sites en docs/caching.md (prioridad alta)
+
+Rama: `agent-b/b1-docs-sites-cache`
+
+**Contexto**: la sección "Guía para Sites" de `docs/caching.md` está desactualizada:
+- no marca como implementadas las entradas de T14B;
+- le faltan las claves del editor;
+- le falta la tabla "qué invalida cada acción";
+- le falta la regla del edge.
+
+**Fuente de verdad** (léela antes de escribir):
+- `src/backend/Modules/Sites/Application/Caching/SitesCache.cs`: claves y tags del editor y de las páginas; por ejemplo, `EditorTag` = `sites:website:{id:N}:editor`;
+- `src/backend/Modules/Sites/Application/Publishing/PublishedSiteCache.cs`: snapshot público y hosts;
+- todas las llamadas a `ICacheService` en `src/backend/Modules/Sites` y los TTL de `SitesOptions` y `config/modules/sites.json`.
+
+**Pasos**:
+1. Reescribe solo la sección "Guía para Sites" (no añadas otra). Para cada entrada:
+   - clave exacta;
+   - `CacheScope`;
+   - tags;
+   - expiración;
+   - estado (implementado o pendiente).
+2. Añade la tabla "Qué invalida cada acción". Para cada acción, los tags que borra y el archivo donde ocurre:
+   - crear, editar y eliminar un sitio;
+   - guardar secciones;
+   - SEO de página (T12);
+   - publicar y despublicar;
+   - dominios;
+   - medios;
+   - formularios y leads;
+   - WhatsApp (corregido en `2363a10`).
+3. Añade la regla del edge: páginas públicas, `/sitemap.xml` y `/robots.txt` no se cachean en Front Door más de `Sites:PublicCacheSeconds`.
+
+**No hagas**:
+- No inventes claves, eventos ni interfaces.
+- No añadas configuración que el código no lea.
+
+**Verificación**: cada clave, tag y TTL documentado se encuentra con `grep` en el código.
+
+# B2: pruebas pendientes de T10 (T17B, prioridad alta)
+
+Rama: `agent-b/b2-t10-tests`
+
+**Dónde**: solo `tests/Modules/Sites.Persistence.Tests/`. No toques `tests/Api.Tests`, que es del Agente A. Si una prueba necesita HTTP, pídela en `docs/coordination/requests-to-agent-a.md`.
+
+**Casos mínimos**:
+1. **Aislamiento de medios por tenant**: el tenant B no puede listar, leer, borrar ni referenciar un `MediaFile` del tenant A, ni por id ni por URL.
+2. **Cuota `StorageMb`**:
+   - una subida que supera la cuota se rechaza sin dejar el blob ni el registro;
+   - al borrar un medio, se libera el uso.
+3. **Cuota `LeadsPerMonth`**:
+   - al llegar al límite, el lead se rechaza con el error esperado;
+   - al cambiar de mes, vuelve a aceptarse (usa `TimeProvider` falso si el código lo admite).
+4. **Captura pública de leads**:
+   - validación de campos;
+   - el lead queda en el tenant del sitio resuelto por host, nunca en otro;
+   - se encola la notificación (outbox de 16B).
+5. **WhatsApp**:
+   - validación del número y del mensaje;
+   - con el sitio publicado, se actualiza el snapshot.
+
+   Complementa la prueba de `2363a10` en `SitesEngagementTests`; no la dupliques.
+
+Si una prueba destapa un fallo, no lo arregles en esta rama: márcala con `Skip = "Bug: …"` y descríbelo en `docs/sites/status.md` para que se asigne.
+
+# B3: e2e "crear y publicar en menos de 5 minutos" (prioridad media)
+
+Rama: `agent-b/b3-e2e-publish`
+
+**Contexto**:
+- No hay Playwright ni Cypress en el repo.
+- El flujo y la métrica están en `docs/mvp-scope.md`: registro → plan → plantilla → personalizar → publicar → URL pública, todo en menos de 300 s.
+
+**Pasos**:
+1. Crea `tests/e2e/` como proyecto Playwright en TypeScript, independiente del portal, con su `package.json` y su `playwright.config.ts`.
+   - La URL base se configura por variable de entorno.
+   - En local se ejecuta contra el AppHost levantado; documenta el comando en `tests/e2e/README.md`.
+2. Escenario:
+   1. registro de un usuario nuevo (email único por ejecución);
+   2. elegir plan;
+   3. elegir plantilla;
+   4. cambiar el título y el contacto;
+   5. publicar;
+   6. abrir la URL pública y comprobar el título nuevo.
+
+   Mide el tiempo total y falla si supera 300 s.
+3. Usa selectores estables. Si faltan, añade atributos `data-testid` en el portal, y **solo eso**: ningún cambio de lógica ni de estilos.
+4. No lo añadas al pipeline: es del Agente A. Deja en `status.md` lo que necesita para correr en CI (AppHost o entorno `dev`, datos semilla).
+
+**Verificación**: pasa 3 veces seguidas en local. Adjunta el trace o el vídeo de una ejecución y el tiempo medido.
+
+# B4: docs/architecture y docs/modules (opcional, prioridad baja)
+
+Rama: `agent-b/b4-architecture-docs`
+
+**Contexto**: `gestion/impl-docs.txt` propone documentar 9 módulos, pero en el código solo existen **AI, Billing, Identity y Sites**. CRM, Commerce, ERP, Analytics y Automation son solo hoja de ruta.
+
+**Alcance**:
+- `docs/architecture/overview.md`: contexto y contenedores (API, AppHost, portal, SQL, Redis, Blob), con diagramas Mermaid. Los módulos de la hoja de ruta van en una sola sección "Futuro".
+- `docs/architecture/modular-monolith.md`: capas por módulo, dependencias permitidas y comunicación por eventos y outbox.
+- `docs/architecture/multi-tenancy.md`.
+- `docs/modules/{ai,billing,identity,sites}.md`. Para cada módulo:
+  - responsabilidad;
+  - entidades;
+  - casos de uso;
+  - eventos;
+  - endpoints;
+  - errores.
+
+  Enlaza a `docs/api/*` y `docs/sites/*` en lugar de copiar su contenido.
+
+**Regla**: todo lo documentado tiene que existir en el código. Comprueba cada clase y cada endpoint con `grep`.
+````
+
+---
+
+## Para ti (no son tareas de agente)
+
+1. **Para el agente que esté en A1**: ya está en `dev` (`30219b2`). Que pare. El bloque del Agente B ya incluye esa instrucción.
+2. **Credenciales para A4**: hacen falta:
+   - una service connection de Azure DevOps a la suscripción;
+   - el backend de estado de Terraform;
+   - el PAT o la autenticación para crear PRs.
+3. **Limpieza de ramas remotas integradas** (`agent-claux/*`, `fix-auth-with-credentials`, etc.): pide a un agente la **lista** de ramas cuyo último commit ya está en `origin/dev`, revísala y aprueba el borrado. Ningún agente debería borrar ramas remotas sin tu visto bueno.

@@ -1,0 +1,16 @@
+@Buildy.Api_HostAddress = http://localhost:5080
+@platformAccessToken = replace-after-platform-login
+@page = 1
+@pageSize = 50
+
+### Read all platform audit events (platform.audit.read)
+GET {{Buildy.Api_HostAddress}}/api/platform/audit?page={{page}}&pageSize={{pageSize}}
+Authorization: Bearer {{platformAccessToken}}
+
+### Read support audit events (platform.audit.read.support or platform.audit.read)
+GET {{Buildy.Api_HostAddress}}/api/platform/audit/support?page={{page}}&pageSize={{pageSize}}
+Authorization: Bearer {{platformAccessToken}}
+
+### Read billing audit events (platform.audit.read.billing or platform.audit.read)
+GET {{Buildy.Api_HostAddress}}/api/platform/audit/billing?page={{page}}&pageSize={{pageSize}}
+Authorization: Bearer {{platformAccessToken}}

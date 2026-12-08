@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.angular/
+**/dist/
+**/TestResults/
+**/coverage/
+.vs/
+**/*.user
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+**/secrets*.json

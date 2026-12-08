@@ -1,0 +1,35 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace-with-owner-access-token
+
+### Public plan catalog
+GET {{baseUrl}}/api/billing/plans
+
+### Current tenant subscription
+GET {{baseUrl}}/api/billing/subscription
+Authorization: Bearer {{accessToken}}
+
+### Request a Pro plan (returns 202 until manually verified)
+PUT {{baseUrl}}/api/billing/subscription
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "planCode": "pro"
+}
+
+### Request a renewal
+POST {{baseUrl}}/api/billing/subscription/renew
+Authorization: Bearer {{accessToken}}
+
+### Schedule cancellation at period end
+POST {{baseUrl}}/api/billing/subscription/cancel
+Authorization: Bearer {{accessToken}}
+
+### Reject an unknown plan code
+PUT {{baseUrl}}/api/billing/subscription
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "planCode": "nonexistent"
+}
